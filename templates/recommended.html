@@ -1,0 +1,73 @@
+{% extends "master_nav.html" %}
+{% block content %}
+<h2 class="mb-4">Recommended Movies (Your Search History)</h2>
+
+{% if recommended_movies %}
+<div class="row">
+    {% for movie in recommended_movies %}
+    <div class="col-md-3 mb-4">
+        <div class="card bg-dark text-white h-100 shadow-sm">
+            <img src="https://image.tmdb.org/t/p/w500{{ movie['poster_path'] }}" class="card-img-top" alt="{{ movie['title'] }}">
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title">{{ movie['title'] }}</h5>
+                <p class="card-text"><strong>Rating:</strong> <span class="badge bg-warning text-dark">{{ movie['vote_average'] }}</span></p>
+                <button type="button" class="btn btn-primary mt-auto" data-bs-toggle="modal" data-bs-target="#modal{{ loop.index }}">
+                    View Details
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal -->
+    <div class="modal fade" id="modal{{ loop.index }}" tabindex="-1" aria-labelledby="modalLabel{{ loop.index }}" aria-hidden="true">
+      <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content bg-dark text-white">
+          <div class="modal-header border-0">
+            <h5 class="modal-title" id="modalLabel{{ loop.index }}">{{ movie['title'] }}</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row">
+                <div class="col-md-4 text-center mb-3 mb-md-0">
+                    <img src="https://image.tmdb.org/t/p/w500{{ movie['poster_path'] }}" class="img-fluid rounded shadow" alt="{{ movie['title'] }}">
+                </div>
+                <div class="col-md-8">
+                    <p><strong>Rating:</strong> <span class="badge bg-warning text-dark">{{ movie['vote_average'] }}</span></p>
+                    <p><strong>Vote Count:</strong> {{ movie['vote_count'] }}</p>
+                    <p><strong>Release Date:</strong> {{ movie['release_date'] }}</p>
+                    <p><strong>Genres:</strong> 
+                        {% for genre in movie['genres'] %}
+                        <span class="badge bg-info text-dark">{{ genre }}</span>
+                        {% endfor %}
+                    </p>
+                    <p><strong>Overview:</strong></p>
+                    <div style="max-height:150px; overflow-y:auto; padding:5px; background-color:#1e1e1e; border-radius:5px;">
+                        {{ movie['overview'] }}
+                    </div>
+
+                    {% if movie.suggestions %}
+                    <hr class="border-secondary">
+                    <p><strong>Suggested Movies:</strong></p>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for sug in movie.suggestions %}
+                        <span class="badge bg-secondary">{{ sug.title }}</span>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+          </div>
+          <div class="modal-footer border-0">
+            <button type="button" class="btn btn-outline-light" data-bs-dismiss="modal">Close</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p>No search history yet. Start searching for movies to see recommendations!</p>
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{% endblock %}

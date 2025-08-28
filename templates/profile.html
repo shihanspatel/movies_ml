@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{{ user.name }}'s Profile</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background-color: #f8f8f8;
+    }
+
+    #navbar {
+      margin-bottom: 30px;
+    }
+
+    .profile-container {
+      max-width: 600px;
+      margin: 50px auto;
+      background: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .profile-header {
+      text-align: center;
+    }
+
+    .profile-header img {
+      border-radius: 50%;
+      width: 120px;
+      height: 120px;
+      object-fit: cover;
+      margin-bottom: 15px;
+    }
+
+    .profile-info {
+      margin-top: 20px;
+    }
+
+    .profile-info p {
+      font-size: 18px;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+    }
+  </style>
+</head>
+<body>
+
+{% include 'master_nav.html' %}
+
+<div class="profile-container">
+  <div class="profile-header">
+    <img src="https://i.pravatar.cc/150?u={{ user.email }}" alt="User Photo">
+    <h2>{{ user.name }}</h2>
+    <p style="color: gray;">Movie Lover & Reviewer</p>
+  </div>
+
+  <div class="profile-info">
+    <p><strong>Email:</strong> {{ user.email }}</p>
+    <p><strong>Gender:</strong> {{ user.gender }}</p>
+    <p><strong>Country:</strong> {{ user.country }}</p>
+    <p><strong>Address:</strong> {{ user.address }}</p>
+    <p><strong>Joined:</strong> {{ user.created_at.strftime('%B %d, %Y') if user.created_at else 'N/A' }}</p>
+  </div>
+</div>
+
+
+</body>
+</html>

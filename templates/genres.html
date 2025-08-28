@@ -1,0 +1,83 @@
+{% extends "master_nav.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h2 class="mb-4">Top {{ genre_name }} Movies</h2>
+
+    {% if genre_movies %}
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-4 g-4">
+            {% for movie in genre_movies %}
+            <div class="col">
+                <div class="card h-100 shadow-sm bg-dark text-white cursor-pointer" data-bs-toggle="modal" data-bs-target="#movieModal{{ loop.index }}">
+                    <img src="{% if movie['poster_path'] %}https://image.tmdb.org/t/p/w500{{ movie['poster_path'] }}{% else %}/static/no-image.png{% endif %}" 
+                         class="card-img-top" alt="{{ movie['title'] }}">
+                    <div class="card-body">
+                        <h6 class="card-title text-truncate" title="{{ movie['title'] }}">{{ movie['title'] }}</h6>
+                        <p class="card-text text-truncate" style="max-height: 1.2em;">
+                            {{ movie['overview'] or 'No overview available.' }}
+                        </p>
+                        <p class="card-text text-truncate">⭐ {{ movie['vote_average'] }} | {{ movie['release_date'] or 'N/A' }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal for Movie -->
+            <div class="modal fade" id="movieModal{{ loop.index }}" tabindex="-1" aria-labelledby="movieModalLabel{{ loop.index }}" aria-hidden="true">
+              <div class="modal-dialog modal-xl modal-dialog-centered">
+                <div class="modal-content bg-dark text-light">
+                  <div class="modal-header border-0">
+                    <h5 class="modal-title" id="movieModalLabel{{ loop.index }}">{{ movie['title'] }}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <div class="modal-body d-flex flex-wrap">
+                    <!-- Poster -->
+                    <div class="col-md-4 mb-3">
+                        <img src="{% if movie['poster_path'] %}https://image.tmdb.org/t/p/w500{{ movie['poster_path'] }}{% else %}/static/no-image.png{% endif %}" 
+                             alt="{{ movie['title'] }}" class="img-fluid rounded shadow">
+                    </div>
+                    <!-- Movie Details -->
+                    <div class="col-md-8 ps-md-4">
+                        <h6>Overview:</h6>
+                        <p style="max-height: 200px; overflow-y: auto;">{{ movie['overview'] or 'No overview available.' }}</p>
+
+                        <h6>Genres:</h6>
+                        <p>
+                            {% for genre in movie['genres'] %}
+                                <span class="badge bg-primary me-1">{{ genre }}</span>
+                            {% endfor %}
+                        </p>
+
+                        <h6>Rating & Votes:</h6>
+                        <p>⭐ {{ movie['vote_average'] }} | {{ movie['vote_count'] }} votes</p>
+
+                        <h6>Release Date:</h6>
+                        <p>{{ movie['release_date'] or 'N/A' }}</p>
+                    </div>
+                  </div>
+                  <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Close</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {% endfor %}
+        </div>
+    {% else %}
+        <p class="text-center text-muted">No movies found in this genre.</p>
+    {% endif %}
+</div>
+
+<style>
+.cursor-pointer { cursor: pointer; }
+.card-text.text-truncate, .card-title.text-truncate { 
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.card-text.text-truncate { max-height: 1.2em; }
+.modal-body img { transition: transform 0.3s; }
+.modal-body img:hover { transform: scale(1.05); }
+</style>
+
+{% endblock %}
