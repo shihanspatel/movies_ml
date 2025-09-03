@@ -1,4 +1,4 @@
-from flask import Flask, render_template, redirect, request, url_for, make_response, session
+from flask import Flask, render_template, redirect, request, url_for, make_response, session,flash
 from config import connect
 from flask_mysqldb import MySQL
 from flask_mail import Mail, Message
@@ -202,6 +202,30 @@ def profile():
         return render_template('profile.html', user=user_data, unique_genres=unique_genres)
     else:
         return "User not found", 404
+    
+@app.route('/update_profile', methods=['POST'])
+def update_profile():
+    if 'user_id' not in session:
+        return redirect(url_for('login'))
+
+    user_id = session['user_id']
+    name = request.form['name']
+    gender = request.form['gender']
+    country = request.form['country']
+    address = request.form['address']
+
+    cur = mysql.connection.cursor()
+    cur.execute("""
+        UPDATE users 
+        SET name=%s, gender=%s, country=%s, address=%s 
+        WHERE id=%s
+    """, (name, gender, country, address, user_id))
+    mysql.connection.commit()
+    cur.close()
+
+    flash("Profile updated successfully!", "success")
+    return redirect(url_for('profile'))
+
 
 # ================== GENRES ==================
 @app.route('/genres/<genre_name>')

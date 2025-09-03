@@ -3,46 +3,87 @@
 <head>
   <meta charset="UTF-8">
   <title>{{ user.name }}'s Profile</title>
+  <link href="{{ url_for('static', filename='css/bootstrap.min.css') }}" rel="stylesheet">
+
   <style>
+    :root {
+      --primary-color: #4e73df; /* Theme color */
+      --secondary-color: #1cc88a;
+      --bg-light: #f8f9fc;
+      --text-dark: #343a40;
+    }
+
     body {
       font-family: Arial, sans-serif;
       margin: 0;
-      background-color: #f8f8f8;
-    }
-
-    #navbar {
-      margin-bottom: 30px;
+      background-color: var(--bg-light);
+      color: var(--text-dark);
     }
 
     .profile-container {
-      max-width: 600px;
+      max-width: 700px;
       margin: 50px auto;
       background: #fff;
-      padding: 30px;
-      border-radius: 10px;
-      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      border-radius: 15px;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.1);
+      overflow: hidden;
     }
 
     .profile-header {
       text-align: center;
+      padding: 30px 20px;
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      color: #fff;
     }
 
     .profile-header img {
       border-radius: 50%;
+      border: 4px solid #fff;
       width: 120px;
       height: 120px;
       object-fit: cover;
-      margin-bottom: 15px;
+      margin-bottom: 10px;
+      transition: transform 0.3s;
     }
 
-    .profile-info {
-      margin-top: 20px;
+    .profile-header img:hover {
+      transform: scale(1.1);
     }
 
-    .profile-info p {
-      font-size: 18px;
-      padding: 8px 0;
-      border-bottom: 1px solid #eee;
+    .btn-edit {
+      background: var(--secondary-color);
+      border: none;
+      padding: 10px 20px;
+      border-radius: 30px;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+
+    .btn-edit:hover {
+      background: var(--primary-color);
+      color: #fff;
+      transform: scale(1.05);
+    }
+
+    /* Interactive Table */
+    table {
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    thead th {
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      color: white;
+      text-align: center;
+      font-size: 16px;
+    }
+    tbody td {
+      font-size: 16px;
+      padding: 12px;
+    }
+    tbody tr:hover {
+      background: rgba(78,115,223,0.08);
+      transform: scale(1.01);
+      transition: 0.2s;
     }
   </style>
 </head>
@@ -54,18 +95,86 @@
   <div class="profile-header">
     <img src="https://i.pravatar.cc/150?u={{ user.email }}" alt="User Photo">
     <h2>{{ user.name }}</h2>
-    <p style="color: gray;">Movie Lover & Reviewer</p>
+    <p>🎬 Movie Lover & Reviewer</p>
+    <button class="btn btn-edit mt-2"
+        data-bs-toggle="modal"
+        data-bs-target="#editProfileModal">
+  Edit Profile
+</button>
+
   </div>
 
-  <div class="profile-info">
-    <p><strong>Email:</strong> {{ user.email }}</p>
-    <p><strong>Gender:</strong> {{ user.gender }}</p>
-    <p><strong>Country:</strong> {{ user.country }}</p>
-    <p><strong>Address:</strong> {{ user.address }}</p>
-    <p><strong>Joined:</strong> {{ user.created_at.strftime('%B %d, %Y') if user.created_at else 'N/A' }}</p>
+  <!-- Profile Info as Interactive Table -->
+  <div class="p-4">
+    <div class="table-responsive">
+      <table class="table table-hover table-bordered align-middle shadow-sm">
+        <thead>
+          <tr>
+            <th>Field</th>
+            <th>Value</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Name</strong></td><td>{{ user.name }}</td></tr>
+          <tr><td><strong>Email</strong></td><td>{{ user.email }}</td></tr>
+          <tr><td><strong>Gender</strong></td><td>{{ user.gender }}</td></tr>
+          <tr><td><strong>Country</strong></td><td>{{ user.country }}</td></tr>
+          <tr><td><strong>Address</strong></td><td>{{ user.address }}</td></tr>
+          <tr><td><strong>Joined</strong></td>
+              <td>{{ user.created_at.strftime('%B %d, %Y') if user.created_at else 'N/A' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </div>
 </div>
 
+<!-- Edit Profile Modal -->
+<div class="modal fade" id="editProfileModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form action="{{ url_for('update_profile') }}" method="POST">
+        <div class="modal-header" style="background: var(--primary-color); color: #fff;">
+          <h5 class="modal-title">Edit Profile</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="mb-3">
+            <label>Name</label>
+            <input type="text" name="name" class="form-control" value="{{ user.name }}" required>
+          </div>
+          <div class="mb-3">
+            <label>Email (readonly)</label>
+            <input type="email" name="email" class="form-control" value="{{ user.email }}" readonly>
+          </div>
+          <div class="mb-3">
+            <label>Gender</label>
+            <select name="gender" class="form-control">
+              <option {{ 'selected' if user.gender=='Male' else '' }}>Male</option>
+              <option {{ 'selected' if user.gender=='Female' else '' }}>Female</option>
+              <option {{ 'selected' if user.gender=='Other' else '' }}>Other</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label>Country</label>
+            <input type="text" name="country" class="form-control" value="{{ user.country }}">
+          </div>
+          <div class="mb-3">
+            <label>Address</label>
+            <textarea name="address" class="form-control">{{ user.address }}</textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="submit" class="btn btn-success">Save Changes</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 </html>
