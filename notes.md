@@ -1,0 +1,1 @@
+{{ user.profile_picture or 'https://i.pravatar.cc/150?u=' ~ user.email }}

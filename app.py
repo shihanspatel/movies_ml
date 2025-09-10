@@ -1,4 +1,4 @@
-from flask import Flask, render_template, redirect, request, url_for, make_response, session,flash
+from flask import Flask, render_template, redirect, request, url_for, make_response, session, flash
 from config import connect
 from flask_mysqldb import MySQL
 from flask_mail import Mail, Message
@@ -7,6 +7,8 @@ import ast
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import linear_kernel
 import numpy as np
+import os
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.config.from_object(connect)
@@ -14,6 +16,15 @@ app.secret_key = 'your-secret-key'
 
 mysql = MySQL(app)
 mail = Mail(app)
+
+# ---------------- File upload config ----------------
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
+UPLOAD_FOLDER = 'static/images/profile_pic'
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+def allowed_file(filename):
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 # ================== Load Dataset ==================
 df = pd.read_csv(
@@ -45,10 +56,12 @@ cosine_sim = linear_kernel(tfidf_matrix, tfidf_matrix)
 indices = pd.Series(df.index, index=df['title']).drop_duplicates()
 
 def get_recommendations(title, top_n=8):
+    # safer lookup (case-insensitive)
     title = title.lower()
-    if title not in indices.index.str.lower().tolist():
-        return []  # Return empty if movie not found
-    idx = indices[indices.index.str.lower() == title][0]
+    matches = indices[indices.index.str.lower() == title]
+    if matches.empty:
+        return []  # not found
+    idx = matches.iloc[0]
     sim_scores = list(enumerate(cosine_sim[idx]))
     sim_scores = sorted(sim_scores, key=lambda x: x[1], reverse=True)
     sim_scores = sim_scores[1:top_n+1]  # skip the movie itself
@@ -74,7 +87,7 @@ def sign_up():
 
         msg = Message(
             subject='Verify your Email',
-            sender=app.config['MAIL_USERNAME'],
+            sender=app.config.get('MAIL_USERNAME'),
             recipients=[email]
         )
         msg.body = f'''
@@ -88,8 +101,13 @@ Please verify your email by clicking the link below:
 Regards,
 Your Flask App Team
 '''
-        mail.send(msg)
+        try:
+            mail.send(msg)
+        except Exception as e:
+            # if mail sending fails, still continue but log (don't crash)
+            app.logger.warning(f"Failed to send verification email: {e}")
 
+        # keep original behavior (cookie message)
         response = make_response(redirect(url_for('sign_up')))
         response.set_cookie('message', '✅ Signup successful. Check your email to verify!', max_age=3)
         return response
@@ -179,7 +197,6 @@ def search():
     return render_template('search_page.html', search_results=search_results, query=query, unique_genres=unique_genres)
 
 
-
 @app.route('/profile')
 def profile():
     if 'user_id' not in session:
@@ -187,7 +204,8 @@ def profile():
 
     user_id = session['user_id']
     cur = mysql.connection.cursor()
-    cur.execute("SELECT name, email, gender, country, address FROM users WHERE id = %s", (user_id,))
+
+    cur.execute("SELECT name, email, gender, country, address, profile_pic FROM users WHERE id = %s", (user_id,))
     user = cur.fetchone()
     cur.close()
 
@@ -197,7 +215,8 @@ def profile():
             'email': user[1],
             'gender': user[2],
             'country': user[3],
-            'address': user[4]
+            'address': user[4],
+            'profile_pic': user[5]  
         }
         return render_template('profile.html', user=user_data, unique_genres=unique_genres)
     else:
@@ -209,17 +228,41 @@ def update_profile():
         return redirect(url_for('login'))
 
     user_id = session['user_id']
-    name = request.form['name']
-    gender = request.form['gender']
-    country = request.form['country']
-    address = request.form['address']
+    name = request.form.get('name')
+    gender = request.form.get('gender')
+    country = request.form.get('country')
+    address = request.form.get('address')
+
+    profile_pic_filename = None
+
+    if 'profile_picture' in request.files:
+        file = request.files['profile_picture']
+        if file and file.filename != "" and allowed_file(file.filename):
+            filename = secure_filename(f"user_{user_id}_" + file.filename)
+            filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            file.save(filepath)
+            profile_pic_filename = filename
+
+    if not profile_pic_filename and 'profile_pic' in request.form:
+    
+        posted = request.form.get('profile_pic')
+        if posted:
+            profile_pic_filename = posted
 
     cur = mysql.connection.cursor()
-    cur.execute("""
-        UPDATE users 
-        SET name=%s, gender=%s, country=%s, address=%s 
-        WHERE id=%s
-    """, (name, gender, country, address, user_id))
+    if profile_pic_filename:
+        cur.execute("""
+            UPDATE users 
+            SET name=%s, gender=%s, country=%s, address=%s, profile_pic=%s
+            WHERE id=%s
+        """, (name, gender, country, address, profile_pic_filename, user_id))
+    else:
+        cur.execute("""
+            UPDATE users 
+            SET name=%s, gender=%s, country=%s, address=%s
+            WHERE id=%s
+        """, (name, gender, country, address, user_id))
+
     mysql.connection.commit()
     cur.close()
 
@@ -231,13 +274,13 @@ def update_profile():
 @app.route('/genres/<genre_name>')
 def genre_page(genre_name):
     genre_name = genre_name.strip().lower()
-    df['genres'] = df['genres'].apply(lambda x: [g.strip() for g in x.split(',')] if isinstance(x, str) else x)
+    # DO NOT re-split genres here; use parsed list from earlier
     if genre_name == "all":
         genre_movies = df.to_dict(orient='records')
     else:
         genre_movies = df[df['genres'].apply(lambda genres: any(g.lower() == genre_name for g in genres))].to_dict(orient='records')
-    unique_genres = sorted({g for sublist in df['genres'] for g in sublist})
-    return render_template('genres.html', genre_name=genre_name.title(), genre_movies=genre_movies, unique_genres=unique_genres)
+    unique_genres_local = sorted({g for sublist in df['genres'] for g in sublist})
+    return render_template('genres.html', genre_name=genre_name.title(), genre_movies=genre_movies, unique_genres=unique_genres_local)
 
 # ================== RECOMMENDED ==================
 @app.route('/recommended')
